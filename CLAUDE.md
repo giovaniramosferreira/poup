@@ -11,7 +11,6 @@
 - **Notificações**: Sonner (toast)
 - **Ícones**: Lucide React
 - **IA**: Anthropic SDK (`@anthropic-ai/sdk`) — modelo `claude-haiku-4-5-20251001`
-- **Email**: Resend
 - **Deploy**: Vercel
 
 > ⚠️ **Não usamos**: shadcn/ui, react-hook-form, Zod, `space-x-*`/`space-y-*`, `bg-primary`, cores semânticas do Tailwind.
@@ -47,9 +46,8 @@ app/
       UploadClient.tsx ← lógica de upload (client component)
     chat/
       page.tsx         ← chat com tool-use
-  (auth)/              ← login, signup (sem Sidebar)
+  (auth)/              ← login (sem Sidebar)
     login/page.tsx
-    signup/page.tsx
   auth/callback/
     route.ts           ← OAuth callback
   api/
@@ -71,7 +69,7 @@ components/
     MonthFilter.tsx
     ReclassifyModal.tsx  ← modal de reclassificação drag-drop
     EmptyState.tsx
-    InsightsCard.tsx     ← insights automáticos do chat
+    InsightsCard.tsx     ← detecção de anomalias no dashboard (z-score de gasto por categoria vs. histórico)
   chat/
     ChatClient.tsx       ← cliente de chat com tool-use
   layout/
@@ -79,7 +77,7 @@ components/
 
 lib/
   categories.ts        ← ⭐ FONTE ÚNICA de todas as categorias
-  analytics.ts         ← MONTH_NAMES, CATEGORY_COLORS, calcMonthlyStats, formatBRL, formatDate, getMonthLabel
+  analytics.ts         ← MONTH_NAMES, CATEGORY_COLORS, calcMonthlyStats, formatBRL, formatDate, getMonthLabel, detectAnomalies
   storytelling.ts      ← generateStory (narrativa financeira)
   chat/
     tools.ts           ← definições de tools para o chat
@@ -129,6 +127,13 @@ transactions
   category text
   category_ai boolean
   raw_data jsonb
+  created_at timestamptz
+
+chat_messages
+  id uuid
+  user_id uuid (FK → auth.users)
+  role text ('user' | 'assistant')
+  content text
   created_at timestamptz
 ```
 
@@ -215,14 +220,14 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
 - **E-mail + senha** (Supabase Auth nativo) — conta única criada manualmente no painel
 - Fluxo: email + senha → `supabase.auth.signInWithPassword()` → session cookie
 - Middleware protege: `/dashboard`, `/transactions`, `/upload`, `/chat`
-- Redireciona autenticados de `/login` e `/signup` para `/dashboard`
+- Redireciona autenticados de `/login` para `/dashboard`
 
 ---
 
 ## Funcionalidades principais
 
 ### Upload de extrato
-- Formatos suportados: CSV do Nubank (cartão de crédito e conta)
+- Formatos suportados: CSV do Nubank (cartão de crédito e conta) e PDF de fatura/extrato (extração via Claude)
 - Detecção automática de formato pelo header do CSV
 - Categorização por regras de keywords no upload (sem IA)
 - Limite: 200 arquivos por lote, 10MB por arquivo

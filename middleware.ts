@@ -41,7 +41,8 @@ export async function middleware(req: NextRequest) {
   const isAppRoute  = pathname.startsWith('/dashboard') ||
                       pathname.startsWith('/transactions') ||
                       pathname.startsWith('/upload') ||
-                      pathname.startsWith('/historia')
+                      pathname.startsWith('/historia') ||
+                      pathname.startsWith('/chat')
 
   if (!session && isAppRoute) {
     const loginUrl = new URL('/login', req.url)

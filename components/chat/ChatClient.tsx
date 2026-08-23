@@ -9,8 +9,6 @@ interface Message { role: 'user' | 'assistant'; content: string }
 
 const BG     = '#0d001a'
 const SURF   = '#180030'
-const PURPLE = '#8A05BE'
-const PURPL  = '#d49dff'
 const TEXT   = '#f0e6ff'
 const MUTED  = '#9b7db8'
 const BORDER = '1px solid rgba(138,5,190,0.25)'

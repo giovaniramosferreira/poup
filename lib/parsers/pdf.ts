@@ -49,11 +49,11 @@ export async function parsePdfStatement(base64Pdf: string, apiKey: string): Prom
     throw new Error('Não foi possível extrair transações do PDF.')
   }
 
-  if (!Array.isArray(extracted) || extracted.length === 0) {
+  if (!Array.isArray(extracted)) {
     throw new Error('Nenhuma transação encontrada no PDF.')
   }
 
-  return extracted
+  const valid = extracted
     .filter(t => t.date && t.description && typeof t.amount === 'number' && (t.type === 'credit' || t.type === 'debit'))
     .map(t => ({
       date: t.date,
@@ -62,4 +62,10 @@ export async function parsePdfStatement(base64Pdf: string, apiKey: string): Prom
       type: t.type,
       raw_data: { format: 'pdf_extracted' },
     }))
+
+  if (valid.length === 0) {
+    throw new Error('Nenhuma transação encontrada no PDF.')
+  }
+
+  return valid
 }

@@ -27,9 +27,10 @@ cp .env.local.example .env.local
 Preencha as variáveis no `.env.local`.
 
 ### 3. Banco de dados (Supabase)
-No painel do Supabase → **SQL Editor** → execute o arquivo:
+No painel do Supabase → **SQL Editor** → execute os arquivos, nesta ordem:
 ```
 supabase/migrations/001_initial.sql
+supabase/migrations/002_pivot_personal.sql
 ```
 
 ### 4. Configurar autenticação (Supabase)

@@ -148,14 +148,25 @@ export default async function DashboardPage({
   const rangeStart = `${rangeStartDate.getFullYear()}-${String(rangeStartDate.getMonth() + 1).padStart(2, '0')}-01`
   const rangeEnd = `${selectedMonth}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`
 
-  const { data: historyTxs } = await supabase
-    .from('transactions')
-    .select('date, category, amount, type')
-    .eq('user_id', user.id)
-    .gte('date', rangeStart)
-    .lte('date', rangeEnd)
+  const historyTxs: Transaction[] = []
+  const HISTORY_PAGE = 1000
+  let historyFrom = 0
+  while (true) {
+    const { data: page } = await supabase
+      .from('transactions')
+      .select('date, category, amount, type')
+      .eq('user_id', user.id)
+      .gte('date', rangeStart)
+      .lte('date', rangeEnd)
+      .order('date', { ascending: false })
+      .range(historyFrom, historyFrom + HISTORY_PAGE - 1)
+    if (!page || page.length === 0) break
+    historyTxs.push(...(page as Transaction[]))
+    if (page.length < HISTORY_PAGE) break
+    historyFrom += HISTORY_PAGE
+  }
 
-  const anomalies = detectAnomalies((historyTxs ?? []) as Transaction[], selectedMonth)
+  const anomalies = detectAnomalies(historyTxs, selectedMonth)
 
   const monthOptions = availableMonths.map(m => {
     const [y, mo] = m.split('-').map(Number)
