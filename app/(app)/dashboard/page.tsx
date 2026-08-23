@@ -2,11 +2,12 @@ export const dynamic = 'force-dynamic'
 
 import { createServerClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { calcMonthlyStats, getMonthLabel, MONTH_NAMES } from '@/lib/analytics'
+import { calcMonthlyStats, getMonthLabel, MONTH_NAMES, detectAnomalies } from '@/lib/analytics'
 import { generateStory } from '@/lib/storytelling'
 import { Transaction } from '@/types'
 import StatsCards from '@/components/dashboard/StatsCards'
 import StoryCard from '@/components/dashboard/StoryCard'
+import InsightsCard from '@/components/dashboard/InsightsCard'
 import CategoryChart from '@/components/dashboard/CategoryChart'
 import TransactionList from '@/components/dashboard/TransactionList'
 import EmptyState from '@/components/dashboard/EmptyState'
@@ -142,6 +143,20 @@ export default async function DashboardPage({
   const monthLabel = getMonthLabel(`${selectedMonth}-01`)
   const story      = generateStory(stats, monthLabel, prevStats)
 
+  // ── Insights: últimos 7 meses (mês atual + 6 anteriores) para detectar anomalia ──
+  const rangeStartDate = new Date(year, month - 1 - 6, 1)
+  const rangeStart = `${rangeStartDate.getFullYear()}-${String(rangeStartDate.getMonth() + 1).padStart(2, '0')}-01`
+  const rangeEnd = `${selectedMonth}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`
+
+  const { data: historyTxs } = await supabase
+    .from('transactions')
+    .select('date, category, amount, type')
+    .eq('user_id', user.id)
+    .gte('date', rangeStart)
+    .lte('date', rangeEnd)
+
+  const anomalies = detectAnomalies((historyTxs ?? []) as Transaction[], selectedMonth)
+
   const monthOptions = availableMonths.map(m => {
     const [y, mo] = m.split('-').map(Number)
     return { value: m, label: `${MONTH_NAMES[mo - 1]} ${y}` }
@@ -168,6 +183,7 @@ export default async function DashboardPage({
       <div className="space-y-6">
         <StatsCards stats={stats} />
         {story && <StoryCard story={story} monthLabel={monthLabel} />}
+        <InsightsCard anomalies={anomalies} />
         <SpendingLineChart transactions={txs} />
         <div className="grid md:grid-cols-2 gap-6">
           <CategoryChart categories={stats.categoryBreakdown} />
