@@ -11,9 +11,9 @@ export default async function HistoriaPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('plan, name')
+    .select('name')
     .eq('id', user.id)
     .single()
 
-  return <HistoriaClient isPro={profile?.plan === 'pro'} userName={profile?.name ?? null} />
+  return <HistoriaClient userName={profile?.name ?? null} />
 }

@@ -1,7 +1,8 @@
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { parseNubankCSV, categorizeByRules } from '@/lib/parsers/nubank'
+import { parsePdfStatement } from '@/lib/parsers/pdf'
+import { categorizeByRules } from '@/lib/parsers/nubank'
 
 const MAX_UPLOADS_PER_HOUR = 20
 const MAX_FILE_SIZE        = 10 * 1024 * 1024  // 10 MB
@@ -10,13 +11,15 @@ const MAX_ROWS             = 5_000
 export async function POST(req: Request) {
   const supabase = createRouteHandlerClient({ cookies })
 
-  // ── Auth: getUser() valida JWT contra servidor (getSession() não valida) ──
   const { data: { user }, error: authErr } = await supabase.auth.getUser()
   if (authErr || !user) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   }
 
-  // ── Rate limiting: max 20 uploads por hora (DB-backed, funciona em serverless) ──
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return NextResponse.json({ error: 'Serviço de IA não disponível' }, { status: 503 })
+  }
+
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
   const { count: recentUploads } = await supabase
     .from('statements')
@@ -39,45 +42,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Arquivo não enviado' }, { status: 400 })
     }
 
-    // ── Validação de tamanho ──────────────────────────────────────────────
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json({ error: 'Arquivo maior que 10 MB' }, { status: 400 })
     }
 
-    // ── Validação de extensão e MIME ──────────────────────────────────────
-    const allowedMimes = ['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/octet-stream']
-    if (!file.name.toLowerCase().endsWith('.csv') || !allowedMimes.includes(file.type)) {
-      return NextResponse.json({ error: 'Arquivo deve ser um CSV válido' }, { status: 400 })
+    if (!file.name.toLowerCase().endsWith('.pdf') || file.type !== 'application/pdf') {
+      return NextResponse.json({ error: 'Arquivo deve ser um PDF válido' }, { status: 400 })
     }
 
-    const text = await file.text()
+    const buf = Buffer.from(await file.arrayBuffer())
+    const base64 = buf.toString('base64')
 
-    // ── Validação de conteúdo: mínimo de colunas Nubank ───────────────────
-    const firstLine = text.split('\n')[0]?.toLowerCase() ?? ''
-    const hasDateCol   = firstLine.includes('data') || firstLine.includes('date')
-    const hasAmountCol = firstLine.includes('valor') || firstLine.includes('amount')
-    if (!hasDateCol || !hasAmountCol) {
+    const parsed = await parsePdfStatement(base64, process.env.ANTHROPIC_API_KEY)
+
+    if (parsed.length > MAX_ROWS) {
       return NextResponse.json(
-        { error: 'Formato inválido. Envie um extrato CSV do Nubank.' },
+        { error: `Fatura com muitas transações (máx. ${MAX_ROWS})` },
         { status: 400 }
       )
     }
 
-    // ── Limite de linhas ──────────────────────────────────────────────────
-    const lineCount = text.split('\n').filter(l => l.trim()).length
-    if (lineCount > MAX_ROWS + 1) {
-      return NextResponse.json(
-        { error: `Arquivo com muitas linhas (máx. ${MAX_ROWS} transações por arquivo)` },
-        { status: 400 }
-      )
-    }
-
-    const parsed      = parseNubankCSV(text)
-    const categorized = parsed.map(t => ({
-      ...t,
-      category: categorizeByRules(t.description),
-    }))
-
+    const categorized = parsed.map(t => ({ ...t, category: categorizeByRules(t.description) }))
     const dates = categorized.map(t => t.date).sort()
 
     const { data: stmt, error: stmtErr } = await supabase
@@ -95,7 +80,6 @@ export async function POST(req: Request) {
 
     if (stmtErr) throw stmtErr
 
-    // ── Insere em lotes de 100 ────────────────────────────────────────────
     const batchSize = 100
     let inserted = 0
     for (let i = 0; i < categorized.length; i += batchSize) {
@@ -118,11 +102,10 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true, count: inserted, statementId: stmt.id })
   } catch (err: any) {
-    // Não expõe detalhes internos em produção
     const isProd = process.env.NODE_ENV === 'production'
-    console.error('Upload error:', err)
+    console.error('Upload PDF error:', isProd ? '[redacted]' : err)
     return NextResponse.json(
-      { error: isProd ? 'Erro ao processar arquivo. Verifique o formato.' : (err.message || 'Erro interno') },
+      { error: isProd ? 'Erro ao processar PDF. Verifique o arquivo.' : (err.message || 'Erro interno') },
       { status: 500 }
     )
   }

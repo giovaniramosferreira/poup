@@ -9,7 +9,7 @@ import {
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { X, Tags, Sparkles, Crown, Plus } from 'lucide-react'
+import { X, Tags, Sparkles, Plus } from 'lucide-react'
 import { Transaction } from '@/types'
 import { formatBRL, CATEGORY_COLORS } from '@/lib/analytics'
 import { DROP_CATEGORIES } from '@/lib/categories'
@@ -136,9 +136,9 @@ interface FlyingCardState {
 }
 
 /* ─── Main ─── */
-interface Props { transactions: Transaction[]; isPro: boolean; customCategories: string[] }
+interface Props { transactions: Transaction[]; customCategories: string[] }
 
-export default function ReclassifyModal({ transactions, isPro, customCategories: initialCustomCats }: Props) {
+export default function ReclassifyModal({ transactions, customCategories: initialCustomCats }: Props) {
   const debits = transactions.filter(t => t.type === 'debit')
   const uniqueCategories = Array.from(new Set(debits.map(t => t.category))).sort()
 
@@ -390,39 +390,26 @@ export default function ReclassifyModal({ transactions, isPro, customCategories:
                   </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {isPro ? (
-                    <motion.button
-                      onClick={handleAIReclassify}
-                      disabled={aiRunning}
-                      whileHover={!aiRunning ? { scale: 1.03 } : {}}
-                      whileTap={!aiRunning ? { scale: 0.97 } : {}}
-                      style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 6,
-                        padding: '7px 14px', borderRadius: 10, fontSize: 12, fontWeight: 600,
-                        background: aiRunning ? 'rgba(138,5,190,0.08)' : 'linear-gradient(135deg, rgba(138,5,190,0.25), rgba(168,62,255,0.2))',
-                        border: '1px solid rgba(138,5,190,0.5)',
-                        color: aiRunning ? '#6b4d80' : '#d49dff',
-                        fontFamily: 'DM Sans', cursor: aiRunning ? 'not-allowed' : 'pointer',
-                      }}>
-                      <motion.div
-                        animate={aiRunning ? { rotate: 360 } : { rotate: 0 }}
-                        transition={{ duration: 1.2, repeat: aiRunning ? Infinity : 0, ease: 'linear' }}>
-                        <Sparkles size={13} />
-                      </motion.div>
-                      {aiRunning ? 'Classificando...' : 'Classificar com IA'}
-                    </motion.button>
-                  ) : (
-                    <div title="Disponível apenas no plano Pro" style={{
+                  <motion.button
+                    onClick={handleAIReclassify}
+                    disabled={aiRunning}
+                    whileHover={!aiRunning ? { scale: 1.03 } : {}}
+                    whileTap={!aiRunning ? { scale: 0.97 } : {}}
+                    style={{
                       display: 'inline-flex', alignItems: 'center', gap: 6,
                       padding: '7px 14px', borderRadius: 10, fontSize: 12, fontWeight: 600,
-                      background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(138,5,190,0.2)',
-                      color: '#4a3060', fontFamily: 'DM Sans', cursor: 'not-allowed',
+                      background: aiRunning ? 'rgba(138,5,190,0.08)' : 'linear-gradient(135deg, rgba(138,5,190,0.25), rgba(168,62,255,0.2))',
+                      border: '1px solid rgba(138,5,190,0.5)',
+                      color: aiRunning ? '#6b4d80' : '#d49dff',
+                      fontFamily: 'DM Sans', cursor: aiRunning ? 'not-allowed' : 'pointer',
                     }}>
-                      <Crown size={13} style={{ color: '#f59e0b' }} />
-                      Classificar com IA
-                      <span style={{ fontSize: 10, background: 'rgba(245,158,11,0.15)', color: '#f59e0b', borderRadius: 4, padding: '1px 5px' }}>PRO</span>
-                    </div>
-                  )}
+                    <motion.div
+                      animate={aiRunning ? { rotate: 360 } : { rotate: 0 }}
+                      transition={{ duration: 1.2, repeat: aiRunning ? Infinity : 0, ease: 'linear' }}>
+                      <Sparkles size={13} />
+                    </motion.div>
+                    {aiRunning ? 'Classificando...' : 'Classificar com IA'}
+                  </motion.button>
                   <button onClick={() => !aiRunning && setOpen(false)}
                     disabled={aiRunning}
                     aria-label="Fechar"

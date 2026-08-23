@@ -1,10 +1,7 @@
-export type Plan = 'free' | 'pro'
-
 export interface Profile {
   id: string
   name: string
   phone: string | null
-  plan: Plan
   created_at: string
 }
 

@@ -99,11 +99,11 @@ export default function UploadClient({ initialStatements }: { initialStatements:
   const MAX_FILE_SIZE    = MAX_FILE_SIZE_MB * 1024 * 1024
 
   async function processFiles(files: File[]) {
-    const csvFiles = files.filter(f => f.name.endsWith('.csv'))
-    if (!csvFiles.length) { toast.error('Apenas arquivos .csv são suportados.'); return }
-    if (csvFiles.length > MAX_FILES) { toast.error(`Máximo de ${MAX_FILES} arquivos.`); return }
+    const validFiles = files.filter(f => f.name.endsWith('.csv') || f.name.endsWith('.pdf'))
+    if (!validFiles.length) { toast.error('Apenas arquivos .csv ou .pdf são suportados.'); return }
+    if (validFiles.length > MAX_FILES) { toast.error(`Máximo de ${MAX_FILES} arquivos.`); return }
 
-    const oversized = csvFiles.filter(f => f.size > MAX_FILE_SIZE)
+    const oversized = validFiles.filter(f => f.size > MAX_FILE_SIZE)
     if (oversized.length) {
       toast.error(`Arquivo(s) muito grande(s). Máximo ${MAX_FILE_SIZE_MB}MB por arquivo.`)
       return
@@ -114,8 +114,8 @@ export default function UploadClient({ initialStatements }: { initialStatements:
 
     // Detect duplicates against existing rows
     const existingNames = new Set(rows.filter(r => r.existing).map(r => r.filename))
-    const duplicates    = csvFiles.filter(f => existingNames.has(f.name))
-    const toImport      = csvFiles.filter(f => !existingNames.has(f.name))
+    const duplicates    = validFiles.filter(f => existingNames.has(f.name))
+    const toImport      = validFiles.filter(f => !existingNames.has(f.name))
 
     // Add duplicate rows immediately (won't be imported)
     const dupRows: Row[] = duplicates.map(f => ({
@@ -147,11 +147,32 @@ export default function UploadClient({ initialStatements }: { initialStatements:
     for (let i = 0; i < toImport.length; i++) {
       const file   = toImport[i]
       const tmpId  = tmpRows[i].id
+      const isPdf  = file.name.endsWith('.pdf')
 
       const setProgress = (p: number) =>
         setRows(prev => prev.map(r => r.id === tmpId ? { ...r, progress: p } : r))
 
       try {
+        if (isPdf) {
+          setProgress(30)
+          const formData = new FormData()
+          formData.append('file', file)
+          const res = await fetch('/api/upload', { method: 'POST', body: formData })
+          const json = await res.json()
+          if (!res.ok) throw new Error(json.error || 'Erro ao processar PDF')
+          setProgress(90)
+
+          const { data: stmt } = await supabase.from('statements').select('*').eq('id', json.statementId).single()
+
+          setRows(prev => prev.map(r => r.id === tmpId
+            ? { id: json.statementId, filename: file.name, period: stmt ? fmtPeriod(stmt.period_start, stmt.period_end) : '—', txCount: json.count, status: 'ready', existing: true }
+            : r
+          ))
+          toast.success(`${file.name} importado com sucesso!`)
+          router.refresh()
+          continue
+        }
+
         setProgress(20)
         const parsed     = parseNubankCSV(await file.text())
         const categorized = parsed.map(t => ({ ...t, category: categorizeByRules(t.description) }))
@@ -247,7 +268,7 @@ export default function UploadClient({ initialStatements }: { initialStatements:
           Importar Documentos
         </h1>
         <p className="text-sm mt-1" style={{ color: MUTED, fontFamily: 'DM Sans' }}>
-          Importe e gerencie seus extratos bancários em formato CSV do Nubank.
+          Importe e gerencie seus extratos bancários — CSV do Nubank ou fatura em PDF.
         </p>
       </div>
 
@@ -273,10 +294,10 @@ export default function UploadClient({ initialStatements }: { initialStatements:
               Arraste arquivos aqui ou clique para navegar
             </p>
             <p className="text-xs mt-0.5" style={{ color: MUTED, fontFamily: 'DM Sans' }}>
-              (Formato suportado: CSV do Nubank. Até {MAX_FILES} arquivos por lote.)
+              (CSV do Nubank ou PDF de fatura. Até {MAX_FILES} arquivos por lote.)
             </p>
           </div>
-          <input type="file" accept=".csv" multiple className="hidden" onChange={handleInput} />
+          <input type="file" accept=".csv,.pdf" multiple className="hidden" onChange={handleInput} />
         </div>
       </label>
 
@@ -371,10 +392,17 @@ export default function UploadClient({ initialStatements }: { initialStatements:
 
                   {/* Type badge */}
                   <div>
-                    <span className="text-xs font-bold px-1.5 py-0.5 rounded"
-                      style={{ background: 'rgba(34,197,94,0.15)', color: '#4ade80', fontFamily: 'DM Sans' }}>
-                      CSV
-                    </span>
+                    {row.filename.endsWith('.pdf') ? (
+                      <span className="text-xs font-bold px-1.5 py-0.5 rounded"
+                        style={{ background: 'rgba(239,68,68,0.15)', color: '#f87171', fontFamily: 'DM Sans' }}>
+                        PDF
+                      </span>
+                    ) : (
+                      <span className="text-xs font-bold px-1.5 py-0.5 rounded"
+                        style={{ background: 'rgba(34,197,94,0.15)', color: '#4ade80', fontFamily: 'DM Sans' }}>
+                        CSV
+                      </span>
+                    )}
                   </div>
 
                   {/* Filename */}

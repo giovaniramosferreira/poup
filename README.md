@@ -1,13 +1,13 @@
 # POUP 💜
 
-Dashboard financeiro inteligente com importação de extratos Nubank.
+Assistente financeiro pessoal — dashboard, chat e insights sobre seus próprios extratos (CSV Nubank ou PDF).
 
 ## Stack
 - **Next.js 14** (App Router) + TypeScript
 - **Supabase** (Auth + Banco de dados)
 - **Tailwind CSS** + Framer Motion
 - **Recharts** (gráficos)
-- **Resend** (e-mails magic link)
+- **Anthropic SDK** (Claude para chat e análise de PDF)
 
 ---
 
@@ -27,29 +27,21 @@ cp .env.local.example .env.local
 Preencha as variáveis no `.env.local`.
 
 ### 3. Banco de dados (Supabase)
-No painel do Supabase → **SQL Editor** → execute o arquivo:
+No painel do Supabase → **SQL Editor** → execute os arquivos, nesta ordem:
 ```
 supabase/migrations/001_initial.sql
+supabase/migrations/002_pivot_personal.sql
 ```
 
 ### 4. Configurar autenticação (Supabase)
-No painel do Supabase → **Authentication → URL Configuration**:
-- Site URL: `https://poup.com.br`
-- Redirect URLs: `https://poup.com.br/auth/callback`
-
-Para desenvolvimento local, adicione também:
-- `http://localhost:3000/auth/callback`
-
-### 5. Configurar Resend (e-mail magic link)
-1. Crie conta em [resend.com](https://resend.com)
-2. Adicione e verifique o domínio `poup.com.br`
-3. Crie uma API key e adicione ao `.env.local`
-4. No Supabase → **Authentication → SMTP Settings**:
-   - Host: `smtp.resend.com`
-   - Port: `465`
-   - User: `resend`
-   - Password: `re_sua_api_key`
-   - Sender: `noreply@poup.com.br`
+1. No painel do Supabase → **Authentication → Users → Add user**:
+   - Email: seu email de teste
+   - Password: crie uma senha
+   - Marque **Auto Confirm** para ativar a conta imediatamente
+2. Configure **URL Configuration**:
+   - Site URL: `https://poup.com.br` (ou seu domínio)
+   - Redirect URLs: `https://poup.com.br/auth/callback`
+   - Para desenvolvimento local, adicione: `http://localhost:3000/auth/callback`
 
 ---
 
@@ -70,33 +62,34 @@ Configure as variáveis de ambiente no painel da Vercel.
 ## Estrutura das pastas
 ```
 app/
-  page.tsx              → Landing page
-  auth-pages/           → Login e Signup (renomear para (auth) no deploy)
-  app-pages/            → Dashboard, Transações, Upload (renomear para (app))
-  auth/callback/        → Handler do magic link
-  api/upload/           → API de importação CSV
-  api/categorize/       → API de categorização IA (Pro)
+  (app)/                → Dashboard, Transações, Upload, Chat (páginas autenticadas)
+    dashboard/          → Dashboard com gráficos e estatísticas
+    transactions/       → Histórico de transações
+    upload/             → Upload de extratos (CSV ou PDF)
+    chat/               → Chat com Claude para fazer perguntas sobre os dados
+  (auth)/               → Login e Signup (páginas públicas)
+  api/
+    upload/             → Extração de fatura em PDF via IA
+    chat/               → Chat com tool-use para análise de dados
+  auth/callback/        → Handler de autenticação
 
 components/
-  layout/Sidebar.tsx    → Sidebar responsiva
-  dashboard/            → Componentes do dashboard
+  dashboard/
+    StatsCards.tsx
+    InsightsCard.tsx    → Insights automáticos
+    ...
+  chat/
+    ChatClient.tsx      → Cliente de chat com tool-use
 
 lib/
-  parsers/nubank.ts     → Parser CSV do Nubank
+  parsers/
+    nubank.ts           → Parser CSV do Nubank
+    pdf.ts              → Extração de PDF via IA
+  chat/
+    tools.ts            → Definições de tools para o chat
   analytics.ts          → Cálculos financeiros
-  storytelling.ts       → Gerador de narrativa
   supabase/             → Clients (browser/server)
 ```
-
-> ⚠️ **Nota sobre rotas:** As pastas `auth-pages` e `app-pages` devem ser renomeadas para `(auth)` e `(app)` respectivamente (com parênteses) para usar o Route Groups do Next.js. Os parênteses causam problema em alguns sistemas de arquivos, por isso foram omitidos neste template.
-
----
-
-## Plano Pro — IA (futuro)
-Quando tiver a API key da Anthropic:
-1. Adicione `ANTHROPIC_API_KEY` no `.env.local`
-2. Mude o `plan` do usuário para `'pro'` no Supabase
-3. O endpoint `/api/categorize` estará disponível
 
 ---
 

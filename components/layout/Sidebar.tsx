@@ -7,15 +7,16 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase/client'
 import { Profile } from '@/types'
 import {
-  LayoutDashboard, ListOrdered, Upload, BookOpen,
-  LogOut, Menu, X, ChevronRight, Crown
+  LayoutDashboard, ListOrdered, Upload, BookOpen, MessageCircle,
+  LogOut, Menu, X, ChevronRight
 } from 'lucide-react'
 
 const NAV_ITEMS = [
-  { href: '/dashboard',    label: 'Dashboard',   icon: LayoutDashboard, pro: false },
-  { href: '/transactions', label: 'Transações',  icon: ListOrdered,     pro: false },
-  { href: '/upload',       label: 'Importar',    icon: Upload,          pro: false },
-  { href: '/historia',     label: 'Minha História', icon: BookOpen,     pro: true  },
+  { href: '/dashboard',    label: 'Dashboard',      icon: LayoutDashboard },
+  { href: '/transactions', label: 'Transações',     icon: ListOrdered },
+  { href: '/upload',       label: 'Importar',       icon: Upload },
+  { href: '/chat',         label: 'Assistente',     icon: MessageCircle },
+  { href: '/historia',     label: 'Minha História', icon: BookOpen },
 ]
 
 interface SidebarProps {
@@ -45,10 +46,8 @@ export default function Sidebar({ profile, userEmail }: SidebarProps) {
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon, pro }) => {
-          const active    = pathname === href || pathname.startsWith(href + '/')
-          const isPro     = profile?.plan === 'pro'
-          const proLocked = pro && !isPro
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href || pathname.startsWith(href + '/')
           return (
             <Link key={href} href={href}
               onClick={() => setMobileOpen(false)}
@@ -56,39 +55,16 @@ export default function Sidebar({ profile, userEmail }: SidebarProps) {
               style={{
                 fontFamily: 'DM Sans',
                 background: active ? 'rgba(138,5,190,0.2)' : 'transparent',
-                color: active ? '#d49dff' : proLocked ? '#4a3060' : '#9b7db8',
+                color: active ? '#d49dff' : '#9b7db8',
                 border: active ? '1px solid rgba(138,5,190,0.3)' : '1px solid transparent',
               }}>
               <Icon size={18} />
               {label}
-              {pro && (
-                <span style={{ fontSize: 9, fontWeight: 700, background: isPro ? 'rgba(245,158,11,0.15)' : 'rgba(107,77,128,0.2)', color: isPro ? '#f59e0b' : '#4a3060', borderRadius: 4, padding: '1px 5px', marginLeft: 2 }}>
-                  PRO
-                </span>
-              )}
               {active && <ChevronRight size={14} className="ml-auto" />}
             </Link>
           )
         })}
       </nav>
-
-      {/* Upgrade banner (Free only) */}
-      {profile?.plan === 'free' && (
-        <div className="mx-3 mb-4 p-4 rounded-xl"
-          style={{ background: 'linear-gradient(135deg, rgba(138,5,190,0.2), rgba(99,3,138,0.15))', border: '1px solid rgba(138,5,190,0.25)' }}>
-          <div className="flex items-center gap-2 mb-2">
-            <Crown size={14} style={{ color: '#f59e0b' }} />
-            <span className="text-xs font-semibold" style={{ fontFamily: 'Sora', color: '#f0e6ff' }}>Upgrade para Pro</span>
-          </div>
-          <p className="text-xs mb-3" style={{ color: '#9b7db8', fontFamily: 'DM Sans' }}>
-            Categorização por IA e análise de 12 meses.
-          </p>
-          <button disabled className="w-full py-1.5 rounded-lg text-xs font-semibold"
-            style={{ background: 'rgba(245,158,11,0.2)', color: '#f59e0b', fontFamily: 'Sora', cursor: 'not-allowed' }}>
-            Em breve
-          </button>
-        </div>
-      )}
 
       {/* User info + logout */}
       <div className="px-3 pb-4" style={{ borderTop: '1px solid rgba(138,5,190,0.15)', paddingTop: '12px' }}>

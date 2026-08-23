@@ -7,7 +7,7 @@ import {
   BarChart, Bar, Legend,
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
 } from 'recharts'
-import { Sparkles, Crown, BookOpen, TrendingUp, Zap, Star, Calendar, Fingerprint } from 'lucide-react'
+import { Sparkles, BookOpen, TrendingUp, Zap, Star, Calendar, Fingerprint } from 'lucide-react'
 import { formatBRL } from '@/lib/analytics'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -85,41 +85,6 @@ function LoadingSkeleton() {
   )
 }
 
-// ─── Upsell wall (free users) ─────────────────────────────────────────────────
-
-function ProWall() {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        minHeight: '60vh', gap: 20, textAlign: 'center',
-      }}
-    >
-      <div style={{ width: 64, height: 64, borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, rgba(138,5,190,0.3), rgba(168,62,255,0.2))', border: '1px solid rgba(138,5,190,0.4)' }}>
-        <Crown size={28} style={{ color: '#f59e0b' }} />
-      </div>
-      <h2 style={{ fontFamily: 'Sora', fontSize: 24, fontWeight: 700, color: '#f0e6ff' }}>
-        Sua história financeira
-      </h2>
-      <p style={{ fontFamily: 'DM Sans', fontSize: 14, color: '#9b7db8', maxWidth: 420, lineHeight: 1.7 }}>
-        Descubra os capítulos da sua vida através dos seus gastos. A IA analisa padrões, detecta eras e conta sua trajetória financeira de forma única.
-      </p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-        {['6 seções interativas', 'Narrativa com IA', 'Impressão digital financeira', 'Gráficos da sua trajetória'].map(f => (
-          <span key={f} style={{ fontFamily: 'DM Sans', fontSize: 12, color: '#d49dff', background: 'rgba(138,5,190,0.12)', border: '1px solid rgba(138,5,190,0.25)', borderRadius: 20, padding: '4px 12px' }}>
-            {f}
-          </span>
-        ))}
-      </div>
-      <div style={{ marginTop: 8, padding: '12px 24px', borderRadius: 12, background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.25)', color: '#f59e0b', fontFamily: 'Sora', fontSize: 13, fontWeight: 600 }}>
-        Disponível no plano Pro — em breve
-      </div>
-    </motion.div>
-  )
-}
-
 // ─── Recharts tooltip ─────────────────────────────────────────────────────────
 
 function PoupTooltip({ active, payload, label }: any) {
@@ -134,9 +99,9 @@ function PoupTooltip({ active, payload, label }: any) {
 
 // ─── Main component ────────────────────────────────────────────────────────────
 
-interface Props { isPro: boolean; userName: string | null }
+interface Props { userName: string | null }
 
-export default function HistoriaClient({ isPro, userName }: Props) {
+export default function HistoriaClient({ userName }: Props) {
   const [data, setData]           = useState<HistoriaData | null>(null)
   const [loading, setLoading]     = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -144,13 +109,12 @@ export default function HistoriaClient({ isPro, userName }: Props) {
   const [activeChapter, setActiveChapter] = useState(0)
 
   useEffect(() => {
-    if (!isPro) { setLoading(false); return }
     fetch('/api/historia')
       .then(r => r.json())
       .then(d => { if (d.error) setError(d.error); else setData(d) })
       .catch(() => setError('Erro ao carregar sua história. Tente novamente.'))
       .finally(() => setLoading(false))
-  }, [isPro])
+  }, [])
 
   async function handleRefresh() {
     setRefreshing(true)
@@ -220,11 +184,9 @@ export default function HistoriaClient({ isPro, userName }: Props) {
       </motion.div>
 
       {/* ── State handling ── */}
-      {!isPro && <ProWall />}
+      {loading && <LoadingSkeleton />}
 
-      {isPro && loading && <LoadingSkeleton />}
-
-      {isPro && !loading && error && (
+      {!loading && error && (
         <div style={{ padding: '48px 0', textAlign: 'center', color: '#9b7db8', fontFamily: 'DM Sans' }}>
           <p style={{ marginBottom: 8, color: '#ef4444' }}>{error}</p>
           <button onClick={() => { setError(null); setLoading(true); fetch('/api/historia').then(r => r.json()).then(d => { if (d.error) setError(d.error); else setData(d) }).finally(() => setLoading(false)) }}
@@ -234,7 +196,7 @@ export default function HistoriaClient({ isPro, userName }: Props) {
         </div>
       )}
 
-      {isPro && data && (
+      {data && (
         <AnimatePresence>
 
           {/* ── I. The Arc (line chart) ── */}

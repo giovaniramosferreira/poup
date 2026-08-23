@@ -403,9 +403,6 @@ async function authGuard(supabase: ReturnType<typeof createRouteHandlerClient>) 
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) return { user: null, error: NextResponse.json({ error: 'Não autorizado' }, { status: 401 }) }
 
-  const { data: profile } = await supabase.from('profiles').select('plan').eq('id', user.id).single()
-  if (profile?.plan !== 'pro') return { user: null, error: NextResponse.json({ error: 'Disponível apenas no plano Pro' }, { status: 403 }) }
-
   return { user, error: null }
 }
 

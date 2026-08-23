@@ -2,11 +2,12 @@ export const dynamic = 'force-dynamic'
 
 import { createServerClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { calcMonthlyStats, getMonthLabel, MONTH_NAMES } from '@/lib/analytics'
+import { calcMonthlyStats, getMonthLabel, MONTH_NAMES, detectAnomalies } from '@/lib/analytics'
 import { generateStory } from '@/lib/storytelling'
 import { Transaction } from '@/types'
 import StatsCards from '@/components/dashboard/StatsCards'
 import StoryCard from '@/components/dashboard/StoryCard'
+import InsightsCard from '@/components/dashboard/InsightsCard'
 import CategoryChart from '@/components/dashboard/CategoryChart'
 import TransactionList from '@/components/dashboard/TransactionList'
 import EmptyState from '@/components/dashboard/EmptyState'
@@ -27,11 +28,10 @@ export default async function DashboardPage({
 
   // ── Busca perfil e extratos em paralelo ──────────────────────────────────
   const [{ data: profile }, { data: allStatements }] = await Promise.all([
-    supabase.from('profiles').select('plan, custom_categories').eq('id', user.id).single(),
+    supabase.from('profiles').select('custom_categories').eq('id', user.id).single(),
     supabase.from('statements').select('id, period_end').eq('user_id', user.id).order('period_end', { ascending: false }),
   ])
 
-  const isPro = profile?.plan === 'pro'
   const customCategories: string[] = profile?.custom_categories ?? []
 
   // ── Meses disponíveis ────────────────────────────────────────────────────
@@ -143,6 +143,31 @@ export default async function DashboardPage({
   const monthLabel = getMonthLabel(`${selectedMonth}-01`)
   const story      = generateStory(stats, monthLabel, prevStats)
 
+  // ── Insights: últimos 7 meses (mês atual + 6 anteriores) para detectar anomalia ──
+  const rangeStartDate = new Date(year, month - 1 - 6, 1)
+  const rangeStart = `${rangeStartDate.getFullYear()}-${String(rangeStartDate.getMonth() + 1).padStart(2, '0')}-01`
+  const rangeEnd = `${selectedMonth}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`
+
+  const historyTxs: Transaction[] = []
+  const HISTORY_PAGE = 1000
+  let historyFrom = 0
+  while (true) {
+    const { data: page } = await supabase
+      .from('transactions')
+      .select('date, category, amount, type')
+      .eq('user_id', user.id)
+      .gte('date', rangeStart)
+      .lte('date', rangeEnd)
+      .order('date', { ascending: false })
+      .range(historyFrom, historyFrom + HISTORY_PAGE - 1)
+    if (!page || page.length === 0) break
+    historyTxs.push(...(page as Transaction[]))
+    if (page.length < HISTORY_PAGE) break
+    historyFrom += HISTORY_PAGE
+  }
+
+  const anomalies = detectAnomalies(historyTxs, selectedMonth)
+
   const monthOptions = availableMonths.map(m => {
     const [y, mo] = m.split('-').map(Number)
     return { value: m, label: `${MONTH_NAMES[mo - 1]} ${y}` }
@@ -161,7 +186,7 @@ export default async function DashboardPage({
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <ReclassifyModal transactions={txs} isPro={isPro} customCategories={customCategories} />
+          <ReclassifyModal transactions={txs} customCategories={customCategories} />
           <MonthFilter months={monthOptions} selected={selectedMonth} view={view} />
         </div>
       </div>
@@ -169,6 +194,7 @@ export default async function DashboardPage({
       <div className="space-y-6">
         <StatsCards stats={stats} />
         {story && <StoryCard story={story} monthLabel={monthLabel} />}
+        <InsightsCard anomalies={anomalies} />
         <SpendingLineChart transactions={txs} />
         <div className="grid md:grid-cols-2 gap-6">
           <CategoryChart categories={stats.categoryBreakdown} />

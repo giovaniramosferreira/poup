@@ -66,16 +66,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('plan')
-    .eq('id', user.id)
-    .single()
-
-  if (profile?.plan !== 'pro') {
-    return NextResponse.json({ error: 'Recurso disponível apenas no plano Pro' }, { status: 403 })
-  }
-
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: 'Serviço de IA não disponível' }, { status: 503 })
   }

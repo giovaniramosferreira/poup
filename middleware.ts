@@ -37,11 +37,12 @@ export async function middleware(req: NextRequest) {
 
   const { pathname } = req.nextUrl
 
-  const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/signup')
+  const isAuthRoute = pathname.startsWith('/login')
   const isAppRoute  = pathname.startsWith('/dashboard') ||
                       pathname.startsWith('/transactions') ||
                       pathname.startsWith('/upload') ||
-                      pathname.startsWith('/historia')
+                      pathname.startsWith('/historia') ||
+                      pathname.startsWith('/chat')
 
   if (!session && isAppRoute) {
     const loginUrl = new URL('/login', req.url)
@@ -57,5 +58,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/transactions/:path*', '/upload/:path*', '/historia/:path*', '/historia', '/login', '/signup'],
+  matcher: ['/dashboard/:path*', '/transactions/:path*', '/upload/:path*', '/historia/:path*', '/historia', '/chat/:path*', '/chat', '/login'],
 }
