@@ -24,7 +24,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Mensagem inválida' }, { status: 400 })
   }
 
-  const priorMessages: ChatMessage[] = Array.isArray(history) ? history.slice(-20) : []
+  const priorMessages: ChatMessage[] = Array.isArray(history)
+    ? history
+        .filter((m: any) =>
+          m &&
+          (m.role === 'user' || m.role === 'assistant') &&
+          typeof m.content === 'string'
+        )
+        .map((m: any) => ({ role: m.role, content: m.content.slice(0, 2000) }))
+        .slice(-20)
+    : []
 
   const Anthropic = (await import('@anthropic-ai/sdk')).default
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 30_000 })
@@ -76,10 +85,14 @@ export async function POST(req: Request) {
 
     if (!finalText) finalText = 'Não consegui concluir a resposta. Tente reformular a pergunta.'
 
-    await supabase.from('chat_messages').insert([
+    const { error: insertErr } = await supabase.from('chat_messages').insert([
       { user_id: user.id, role: 'user', content: message },
       { user_id: user.id, role: 'assistant', content: finalText },
     ])
+    if (insertErr) {
+      const isProd = process.env.NODE_ENV === 'production'
+      console.error('Chat history persistence error:', isProd ? '[redacted]' : insertErr)
+    }
 
     return NextResponse.json({ reply: finalText })
   } catch (err: any) {
