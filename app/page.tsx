@@ -40,7 +40,7 @@ export default function LandingPage() {
             style={{ color: '#d49dff', fontFamily: 'DM Sans' }}>
             Entrar
           </Link>
-          <Link href="/signup"
+          <Link href="/login"
             className="text-sm font-semibold px-5 py-2.5 rounded-full transition-all"
             style={{ background: 'linear-gradient(135deg, #8A05BE, #a83eff)', color: '#fff', fontFamily: 'Sora', boxShadow: '0 4px 20px rgba(138,5,190,0.4)' }}
             onMouseOver={e => (e.currentTarget.style.boxShadow = '0 4px 32px rgba(138,5,190,0.7)')}
@@ -83,7 +83,7 @@ export default function LandingPage() {
           </motion.p>
 
           <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/signup"
+            <Link href="/login"
               className="group flex items-center gap-2 px-8 py-4 rounded-full text-base font-semibold transition-all"
               style={{ background: 'linear-gradient(135deg, #8A05BE, #a83eff)', color: '#fff', fontFamily: 'Sora', boxShadow: '0 8px 32px rgba(138,5,190,0.45)' }}>
               Criar conta grátis
@@ -184,7 +184,7 @@ export default function LandingPage() {
               <ul className="space-y-3 mb-8">
                 {FREE_FEATURES.map(f => <PricingItem key={f} text={f} />)}
               </ul>
-              <Link href="/signup" className="block text-center py-3 rounded-full font-semibold transition-all"
+              <Link href="/login" className="block text-center py-3 rounded-full font-semibold transition-all"
                 style={{ background: 'rgba(138,5,190,0.15)', border: '1px solid rgba(138,5,190,0.3)', color: '#d49dff', fontFamily: 'Sora' }}>
                 Começar grátis
               </Link>
@@ -226,7 +226,7 @@ export default function LandingPage() {
           <p className="mb-8 relative z-10" style={{ color: '#9b7db8', fontFamily: 'DM Sans' }}>
             Cadastro em 30 segundos. Sem senha. Sem cartão de crédito.
           </p>
-          <Link href="/signup"
+          <Link href="/login"
             className="inline-flex items-center gap-2 px-8 py-4 rounded-full text-base font-semibold relative z-10"
             style={{ background: 'linear-gradient(135deg, #8A05BE, #a83eff)', color: '#fff', fontFamily: 'Sora', boxShadow: '0 8px 32px rgba(138,5,190,0.5)' }}>
             Criar conta gratuita
