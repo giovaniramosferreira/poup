@@ -45,14 +45,18 @@ app/
     upload/
       page.tsx         ← wrapper server
       UploadClient.tsx ← lógica de upload (client component)
+    chat/
+      page.tsx         ← chat com tool-use
   (auth)/              ← login, signup (sem Sidebar)
     login/page.tsx
     signup/page.tsx
   auth/callback/
     route.ts           ← OAuth callback
   api/
-    categorize/
-      route.ts         ← categorização IA (Pro only)
+    chat/
+      route.ts         ← chat com tool-use
+    upload/
+      route.ts         ← extração de fatura em PDF via IA
   layout.tsx           ← root layout, Toaster
   page.tsx             ← landing page
   icon.tsx             ← favicon gerado pelo Next.js (ImageResponse)
@@ -67,6 +71,9 @@ components/
     MonthFilter.tsx
     ReclassifyModal.tsx  ← modal de reclassificação drag-drop
     EmptyState.tsx
+    InsightsCard.tsx     ← insights automáticos do chat
+  chat/
+    ChatClient.tsx       ← cliente de chat com tool-use
   layout/
     Sidebar.tsx
 
@@ -74,8 +81,11 @@ lib/
   categories.ts        ← ⭐ FONTE ÚNICA de todas as categorias
   analytics.ts         ← MONTH_NAMES, CATEGORY_COLORS, calcMonthlyStats, formatBRL, formatDate, getMonthLabel
   storytelling.ts      ← generateStory (narrativa financeira)
+  chat/
+    tools.ts           ← definições de tools para o chat
   parsers/
     nubank.ts          ← parseNubankCSV, categorizeByRules
+    pdf.ts             ← extração de fatura em PDF via IA
   supabase/
     client.ts          ← createClientComponentClient (client components)
     server.ts          ← createServerClient (server components)
@@ -95,7 +105,6 @@ profiles
   id uuid (FK → auth.users)
   name text
   phone text
-  plan text ('free' | 'pro')
   custom_categories text[]  DEFAULT '{}'
   created_at timestamptz
 
@@ -203,9 +212,9 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
 
 ## Autenticação
 
-- **Magic Link OTP** — sem senhas
-- Fluxo: email → código OTP 6-8 dígitos → `supabase.auth.verifyOtp()`
-- Middleware protege: `/dashboard`, `/transactions`, `/upload`
+- **E-mail + senha** (Supabase Auth nativo) — conta única criada manualmente no painel
+- Fluxo: email + senha → `supabase.auth.signInWithPassword()` → session cookie
+- Middleware protege: `/dashboard`, `/transactions`, `/upload`, `/chat`
 - Redireciona autenticados de `/login` e `/signup` para `/dashboard`
 
 ---
@@ -260,6 +269,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
 | Esquecer de reverter `reclassified` ao desfazer drag | Reverter `removed` E `reclassified` juntos |
 | Fazer fetch de `profile` e `statements` sequencialmente | `Promise.all([...])` para fetches independentes |
 | Iterar `history` duas vezes para `knownMap` e `freqMap` | Um único loop, duas estruturas |
+| Esquecer teto de iterações no loop de tool-use do chat | Sempre limitar (MAX_TOOL_ROUNDS) |
 
 ---
 
