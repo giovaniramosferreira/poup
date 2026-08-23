@@ -27,11 +27,10 @@ export default async function DashboardPage({
 
   // ── Busca perfil e extratos em paralelo ──────────────────────────────────
   const [{ data: profile }, { data: allStatements }] = await Promise.all([
-    supabase.from('profiles').select('plan, custom_categories').eq('id', user.id).single(),
+    supabase.from('profiles').select('custom_categories').eq('id', user.id).single(),
     supabase.from('statements').select('id, period_end').eq('user_id', user.id).order('period_end', { ascending: false }),
   ])
 
-  const isPro = profile?.plan === 'pro'
   const customCategories: string[] = profile?.custom_categories ?? []
 
   // ── Meses disponíveis ────────────────────────────────────────────────────
@@ -161,7 +160,7 @@ export default async function DashboardPage({
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <ReclassifyModal transactions={txs} isPro={isPro} customCategories={customCategories} />
+          <ReclassifyModal transactions={txs} customCategories={customCategories} />
           <MonthFilter months={monthOptions} selected={selectedMonth} view={view} />
         </div>
       </div>
